@@ -49,8 +49,11 @@ interface BookingDao {
                b.shiftDateEpochDay AS shiftDateEpochDay, b.status AS status,
                s.name AS sourceName, s.kind AS sourceKind,
                b.amountPaise AS amountPaise,
-               CASE WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
-                    ELSE CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER) END AS commissionPaise,
+               CASE WHEN s.commissionMode = 'ALREADY_DEDUCTED' THEN 0
+                    WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
+                    WHEN s.commissionMode = 'PERCENT_OF_VALUE'
+                         THEN CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER)
+                    ELSE 0 END AS commissionPaise,
                IFNULL((SELECT SUM(e.amountPaise) FROM expenses e WHERE e.bookingId = b.id), 0) AS directCostPaise,
                b.receivedPaise AS receivedPaise, b.payoutReceived AS payoutReceived
         FROM bookings b JOIN sources s ON s.id = b.sourceId
@@ -66,8 +69,11 @@ interface BookingDao {
                b.shiftDateEpochDay AS shiftDateEpochDay, b.status AS status,
                s.name AS sourceName, s.kind AS sourceKind,
                b.amountPaise AS amountPaise,
-               CASE WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
-                    ELSE CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER) END AS commissionPaise,
+               CASE WHEN s.commissionMode = 'ALREADY_DEDUCTED' THEN 0
+                    WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
+                    WHEN s.commissionMode = 'PERCENT_OF_VALUE'
+                         THEN CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER)
+                    ELSE 0 END AS commissionPaise,
                IFNULL((SELECT SUM(e.amountPaise) FROM expenses e WHERE e.bookingId = b.id), 0) AS directCostPaise,
                b.receivedPaise AS receivedPaise, b.payoutReceived AS payoutReceived
         FROM bookings b JOIN sources s ON s.id = b.sourceId
@@ -82,15 +88,21 @@ interface BookingDao {
                b.shiftDateEpochDay AS shiftDateEpochDay, b.status AS status,
                s.name AS sourceName, s.kind AS sourceKind,
                b.amountPaise AS amountPaise,
-               CASE WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
-                    ELSE CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER) END AS commissionPaise,
+               CASE WHEN s.commissionMode = 'ALREADY_DEDUCTED' THEN 0
+                    WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
+                    WHEN s.commissionMode = 'PERCENT_OF_VALUE'
+                         THEN CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER)
+                    ELSE 0 END AS commissionPaise,
                IFNULL((SELECT SUM(e.amountPaise) FROM expenses e WHERE e.bookingId = b.id), 0) AS directCostPaise,
                b.receivedPaise AS receivedPaise, b.payoutReceived AS payoutReceived
         FROM bookings b JOIN sources s ON s.id = b.sourceId
         WHERE b.status <> 'CANCELLED'
           AND (b.amountPaise
-               - (CASE WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
-                       ELSE CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER) END)
+               - (CASE WHEN s.commissionMode = 'ALREADY_DEDUCTED' THEN 0
+                       WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
+                       WHEN s.commissionMode = 'PERCENT_OF_VALUE'
+                            THEN CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER)
+                       ELSE 0 END)
                - b.receivedPaise) > 0
         ORDER BY b.shiftDateEpochDay DESC
         """
@@ -161,8 +173,11 @@ interface ReportDao {
         SELECT
           IFNULL((SELECT SUM(b.amountPaise) FROM bookings b
                   WHERE b.status = 'COMPLETED' AND b.shiftDateEpochDay BETWEEN :fromDay AND :toDay), 0) AS revenuePaise,
-          IFNULL((SELECT SUM(CASE WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
-                                  ELSE CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER) END)
+          IFNULL((SELECT SUM(CASE WHEN s.commissionMode = 'ALREADY_DEDUCTED' THEN 0
+                                  WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
+                                  WHEN s.commissionMode = 'PERCENT_OF_VALUE'
+                                       THEN CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER)
+                                  ELSE 0 END)
                   FROM bookings b JOIN sources s ON s.id = b.sourceId
                   WHERE b.status = 'COMPLETED' AND b.shiftDateEpochDay BETWEEN :fromDay AND :toDay), 0) AS commissionPaise,
           IFNULL((SELECT SUM(e.amountPaise) FROM expenses e JOIN bookings b ON b.id = e.bookingId
@@ -180,8 +195,11 @@ interface ReportDao {
         SELECT s.id AS sourceId, s.name AS sourceName, s.kind AS sourceKind,
                COUNT(b.id) AS jobs,
                IFNULL(SUM(b.amountPaise), 0) AS revenuePaise,
-               IFNULL(SUM(CASE WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
-                               ELSE CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER) END), 0) AS commissionPaise,
+               IFNULL(SUM(CASE WHEN s.commissionMode = 'ALREADY_DEDUCTED' THEN 0
+                               WHEN b.commissionOverridePaise IS NOT NULL THEN b.commissionOverridePaise
+                               WHEN s.commissionMode = 'PERCENT_OF_VALUE'
+                                    THEN CAST(ROUND(b.amountPaise * s.commissionPercent / 100.0) AS INTEGER)
+                               ELSE 0 END), 0) AS commissionPaise,
                IFNULL(SUM(IFNULL((SELECT SUM(e.amountPaise) FROM expenses e WHERE e.bookingId = b.id), 0)), 0) AS directCostPaise
         FROM sources s
         JOIN bookings b ON b.sourceId = s.id

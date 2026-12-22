@@ -139,8 +139,10 @@ fun HomeScreen(
 
             item {
                 SectionCard(title = "This month at a glance") {
-                    MoneyLine("Job value billed", summary.revenuePaise.rupees())
-                    MoneyLine("Less platform commission", "- " + summary.commissionPaise.rupees())
+                    MoneyLine("Job value received", summary.revenuePaise.rupees())
+                    if (summary.commissionPaise > 0L) {
+                        MoneyLine("Less platform commission", "- " + summary.commissionPaise.rupees())
+                    }
                     MoneyLine("Less job costs", "- " + summary.jobCostPaise.rupees())
                     ThinDivider()
                     MoneyLine(

@@ -96,8 +96,15 @@ fun BookingDetailScreen(
         ) {
             item {
                 SectionCard(title = "Profit on this job") {
-                    MoneyLine("Job value", job.amountPaise.rupees())
-                    if (job.sourceKind == SourceKind.PLATFORM) {
+                    MoneyLine(
+                        if (job.commissionPaise == 0L && job.sourceKind == SourceKind.PLATFORM) {
+                            "Amount from ${job.sourceName}"
+                        } else {
+                            "Job value"
+                        },
+                        job.amountPaise.rupees(),
+                    )
+                    if (job.commissionPaise > 0L) {
                         MoneyLine("${job.sourceName} commission", "- " + job.commissionPaise.rupees())
                     }
                     MoneyLine("Costs on this job", "- " + job.directCostPaise.rupees())

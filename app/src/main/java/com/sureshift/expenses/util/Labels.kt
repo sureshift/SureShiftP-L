@@ -1,6 +1,7 @@
 package com.sureshift.expenses.util
 
 import com.sureshift.expenses.data.BookingStatus
+import com.sureshift.expenses.data.CommissionMode
 import com.sureshift.expenses.data.CostGroup
 import com.sureshift.expenses.data.CostScope
 import com.sureshift.expenses.data.Ownership
@@ -56,6 +57,12 @@ fun prettyWageType(wageType: WageType): String = when (wageType) {
 fun prettyOwnership(ownership: Ownership): String = when (ownership) {
     Ownership.OWN -> "Own vehicle"
     Ownership.MARKET -> "Market / hired"
+}
+
+fun prettyCommissionMode(mode: CommissionMode): String = when (mode) {
+    CommissionMode.NONE -> "No cut taken"
+    CommissionMode.ALREADY_DEDUCTED -> "App shows what I get"
+    CommissionMode.PERCENT_OF_VALUE -> "Takes a percentage"
 }
 
 fun prettySourceKind(kind: SourceKind): String = when (kind) {

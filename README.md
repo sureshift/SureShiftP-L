@@ -23,13 +23,24 @@ Costs come in two kinds:
 | **Job cost** | labour for that shift, toll, diesel for the trip, cartons, hired lorry | subtracted from that booking's margin |
 | **Fixed cost** | monthly salary, insurance, permit, EMI, office rent | a monthly pool, subtracted at company level |
 
+Platforms settle in one of two ways, set per source in Masters:
+
+- **App shows what I get** — the figure in the partner app is already net of their
+  cut, so nothing is deducted again. NoBroker and Porter are set this way.
+- **Takes a percentage** — you bill the full job value and the platform keeps a
+  percentage of it. Set the percentage on the source; a single job can override it.
+
 So:
 
 ```
-Booking margin  = job value − platform commission − job costs
-Monthly gross   = all job values − all commission − all job costs
+Booking margin  = amount received − commission still to deduct − job costs
+Monthly gross   = all amounts received − all commission − all job costs
 Monthly net     = monthly gross − fixed costs
 ```
+
+For an "app shows what I get" source the commission term is always zero, so a
+NoBroker job of ₹8,000 with ₹3,000 of labour, fuel and cartons shows a margin of
+₹5,000 — not ₹5,000 minus a commission that was never yours to begin with.
 
 Fixed costs are deliberately **not** spread across individual bookings. A
 booking's margin answers "was this job worth doing", and the monthly net answers
@@ -42,9 +53,10 @@ Fixed costs fall in the month they were paid.
 
 ## First steps after installing
 
-1. **More → Masters → Sources** — set the real commission percentage for
-   NoBroker and Porter. They start at 0%, which would make platform jobs look
-   more profitable than they are.
+1. **More → Masters → Sources** — check how each platform settles. NoBroker and
+   Porter start as "App shows what I get", meaning you enter the partner-app
+   figure as-is. Change a platform to "Takes a percentage" only if you bill the
+   customer the full amount yourself.
 2. **Masters → Vehicles** — add your vehicles to get cost per vehicle.
 3. **Masters → Staff** — add drivers, labour and packers to tag wages to people.
 4. Categories are pre-filled for Indian movers; edit or add your own.

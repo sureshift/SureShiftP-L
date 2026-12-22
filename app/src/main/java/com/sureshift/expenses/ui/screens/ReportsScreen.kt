@@ -69,8 +69,10 @@ fun ReportsScreen(bottomBar: @Composable () -> Unit) {
 
             item {
                 SectionCard(title = "Profit & loss · ${month.label}") {
-                    MoneyLine("Job value billed", summary.revenuePaise.rupees())
-                    MoneyLine("Platform commission", "- " + summary.commissionPaise.rupees())
+                    MoneyLine("Job value received", summary.revenuePaise.rupees())
+                    if (summary.commissionPaise > 0L) {
+                        MoneyLine("Platform commission", "- " + summary.commissionPaise.rupees())
+                    }
                     MoneyLine("Costs on jobs", "- " + summary.jobCostPaise.rupees())
                     ThinDivider()
                     MoneyLine(
@@ -80,7 +82,7 @@ fun ReportsScreen(bottomBar: @Composable () -> Unit) {
                         valueColor = amountColor(summary.grossMarginPaise),
                     )
                     Text(
-                        formatPercent(summary.grossMarginPercent) + " of billing",
+                        formatPercent(summary.grossMarginPercent) + " of what came in",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -123,7 +125,10 @@ fun ReportsScreen(bottomBar: @Composable () -> Unit) {
                                         fontWeight = FontWeight.Medium,
                                     )
                                     Text(
-                                        "${s.jobs} jobs · avg ${s.avgJobValuePaise.rupees()} · commission ${s.commissionPaise.rupees()}",
+                                        buildString {
+                                            append("${s.jobs} jobs · avg ${s.avgJobValuePaise.rupees()}")
+                                            if (s.commissionPaise > 0L) append(" · commission ${s.commissionPaise.rupees()}")
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -145,7 +150,7 @@ fun ReportsScreen(bottomBar: @Composable () -> Unit) {
                             ThinDivider()
                         }
                         Text(
-                            "Margin here is job value less commission and less the costs booked on those jobs.",
+                            "Margin is what came in, less any commission still to be deducted, less the costs booked on those jobs.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

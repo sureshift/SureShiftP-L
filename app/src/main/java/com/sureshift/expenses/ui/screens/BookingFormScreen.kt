@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sureshift.expenses.data.Booking
 import com.sureshift.expenses.data.BookingStatus
+import com.sureshift.expenses.data.CommissionMode
 import com.sureshift.expenses.data.Source
 import com.sureshift.expenses.data.SourceKind
 import com.sureshift.expenses.data.StaffRole
@@ -117,9 +118,18 @@ fun BookingFormScreen(
 
     val selectedSource: Source? = sources.firstOrNull { it.id == sourceId }
     val amountPaise = parseAmountToPaise(amountText) ?: 0L
-    val autoCommission = selectedSource?.let { (amountPaise * it.commissionPercent / 100.0).roundToLong() } ?: 0L
+    val mode = selectedSource?.commissionMode ?: CommissionMode.NONE
+    val autoCommission = if (mode == CommissionMode.PERCENT_OF_VALUE) {
+        (amountPaise * (selectedSource?.commissionPercent ?: 0.0) / 100.0).roundToLong()
+    } else {
+        0L
+    }
     val overrideCommission = commissionText.takeIf { it.isNotBlank() }?.let { parseAmountToPaise(it) }
-    val commissionPaise = overrideCommission ?: autoCommission
+    val commissionPaise = when (mode) {
+        CommissionMode.ALREADY_DEDUCTED -> 0L
+        else -> overrideCommission ?: autoCommission
+    }
+    val takesPercentage = mode == CommissionMode.PERCENT_OF_VALUE
     val isPlatform = selectedSource?.kind == SourceKind.PLATFORM
 
     fun save() {
@@ -145,7 +155,7 @@ fun BookingFormScreen(
                         vehicleId = vehicleId,
                         driverId = driverId,
                         amountPaise = amount,
-                        commissionOverridePaise = overrideCommission,
+                        commissionOverridePaise = if (takesPercentage) overrideCommission else null,
                         receivedPaise = received,
                         payoutReceived = payoutReceived,
                         status = BookingStatus.valueOf(statusName),
@@ -202,7 +212,11 @@ fun BookingFormScreen(
                     options = sources,
                     selected = selectedSource,
                     labelOf = { s ->
-                        if (s.kind == SourceKind.PLATFORM) "${s.name} (${s.commissionPercent}% commission)" else s.name
+                        if (s.commissionMode == CommissionMode.PERCENT_OF_VALUE) {
+                            "${s.name} (${s.commissionPercent}% commission)"
+                        } else {
+                            s.name
+                        }
                     },
                     onSelect = { sourceId = it.id },
                     placeholder = "Direct, NoBroker, Porter...",
@@ -236,9 +250,21 @@ fun BookingFormScreen(
             }
 
             SectionCard(title = "Money") {
-                AmountField("Job value", amountText, { amountText = it })
+                AmountField(
+                    label = if (mode == CommissionMode.ALREADY_DEDUCTED) "Amount the partner app shows" else "Job value",
+                    value = amountText,
+                    onValueChange = { amountText = it },
+                )
+                if (mode == CommissionMode.ALREADY_DEDUCTED) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Their cut is already out of this, so nothing more is deducted.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
-                if (isPlatform) {
+                if (takesPercentage) {
                     AmountField(
                         label = "Commission (leave blank for ${autoCommission.rupees()})",
                         value = commissionText,
@@ -258,7 +284,7 @@ fun BookingFormScreen(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "You keep ${(amountPaise - commissionPaise).rupees()} of this job before costs.",
+                    "Before costs, this job brings you ${(amountPaise - commissionPaise).rupees()}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

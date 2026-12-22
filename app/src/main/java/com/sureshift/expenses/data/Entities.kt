@@ -5,8 +5,17 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** Where the job came from. Platform jobs carry a commission. */
+/** Where the job came from. */
 enum class SourceKind { DIRECT, PLATFORM }
+
+/**
+ * How the platform's cut is settled.
+ *
+ * NONE               - your own customer, nothing is taken out
+ * ALREADY_DEDUCTED   - the figure the partner app shows is already yours (NoBroker)
+ * PERCENT_OF_VALUE   - you bill the full job value and the platform takes a percentage
+ */
+enum class CommissionMode { NONE, ALREADY_DEDUCTED, PERCENT_OF_VALUE }
 
 enum class BookingStatus { ENQUIRY, CONFIRMED, COMPLETED, CANCELLED }
 
@@ -33,7 +42,8 @@ data class Source(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val kind: SourceKind = SourceKind.PLATFORM,
-    /** Commission the platform keeps, as a percentage of the job value. */
+    val commissionMode: CommissionMode = CommissionMode.ALREADY_DEDUCTED,
+    /** Only used when commissionMode is PERCENT_OF_VALUE. */
     val commissionPercent: Double = 0.0,
     val active: Boolean = true,
 )
@@ -93,7 +103,10 @@ data class Booking(
     val driverId: Long? = null,
     /** Total job value agreed with the customer or the platform, in paise. */
     val amountPaise: Long = 0,
-    /** Set only to override the commission worked out from the source percentage. */
+    /**
+     * Set only to override the commission worked out from the source percentage.
+     * Ignored when the source already deducts its cut before paying out.
+     */
     val commissionOverridePaise: Long? = null,
     /** Money actually collected so far, in paise. */
     val receivedPaise: Long = 0,

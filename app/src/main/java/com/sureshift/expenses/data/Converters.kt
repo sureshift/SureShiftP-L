@@ -6,6 +6,9 @@ class Converters {
     @TypeConverter fun sourceKindFrom(v: String?) = v?.let { SourceKind.valueOf(it) }
     @TypeConverter fun sourceKindTo(v: SourceKind?) = v?.name
 
+    @TypeConverter fun commissionModeFrom(v: String?) = v?.let { CommissionMode.valueOf(it) }
+    @TypeConverter fun commissionModeTo(v: CommissionMode?) = v?.name
+
     @TypeConverter fun bookingStatusFrom(v: String?) = v?.let { BookingStatus.valueOf(it) }
     @TypeConverter fun bookingStatusTo(v: BookingStatus?) = v?.name
 

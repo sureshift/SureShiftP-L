@@ -1,15 +1,17 @@
 package com.sureshift.expenses.data
 
 /**
- * First-run data. Commission percentages start at zero on purpose - set your real
- * NoBroker and Porter rates in Masters before trusting the platform numbers.
+ * First-run data. Platform sources assume the partner app shows the amount you
+ * actually receive. If a platform instead lets you bill the full job value and
+ * takes a percentage, switch it to "takes a percentage" in Masters.
  */
 object Seed {
 
     val sources = listOf(
-        Source(name = "Direct", kind = SourceKind.DIRECT, commissionPercent = 0.0),
-        Source(name = "NoBroker", kind = SourceKind.PLATFORM, commissionPercent = 0.0),
-        Source(name = "Porter", kind = SourceKind.PLATFORM, commissionPercent = 0.0),
+        Source(name = "Direct", kind = SourceKind.DIRECT, commissionMode = CommissionMode.NONE),
+        // The partner app already shows money after their cut, so nothing is subtracted again.
+        Source(name = "NoBroker", kind = SourceKind.PLATFORM, commissionMode = CommissionMode.ALREADY_DEDUCTED),
+        Source(name = "Porter", kind = SourceKind.PLATFORM, commissionMode = CommissionMode.ALREADY_DEDUCTED),
     )
 
     val categories = listOf(

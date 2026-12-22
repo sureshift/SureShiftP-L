@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sureshift.expenses.data.Category
+import com.sureshift.expenses.data.CommissionMode
 import com.sureshift.expenses.data.CostGroup
 import com.sureshift.expenses.data.CostScope
 import com.sureshift.expenses.data.Ownership
@@ -58,6 +59,7 @@ import com.sureshift.expenses.ui.components.PlainTextField
 import com.sureshift.expenses.ui.components.SectionCard
 import com.sureshift.expenses.ui.theme.Pending
 import com.sureshift.expenses.util.parseAmountToPaise
+import com.sureshift.expenses.util.prettyCommissionMode
 import com.sureshift.expenses.util.prettyGroup
 import com.sureshift.expenses.util.prettyOwnership
 import com.sureshift.expenses.util.prettyRole
@@ -124,7 +126,7 @@ fun MastersScreen(onBack: () -> Unit) {
                     0 -> {
                         item {
                             Text(
-                                "Set the real commission percentage for each platform, or the platform jobs will look more profitable than they are.",
+                                "NoBroker and Porter are set to \"App shows what I get\" - enter the figure from the partner app and nothing is taken out again. Switch a platform to \"Takes a percentage\" only if you bill the full job value yourself.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -133,10 +135,10 @@ fun MastersScreen(onBack: () -> Unit) {
                             SectionCard {
                                 ListRow(
                                     title = s.name,
-                                    subtitle = prettySourceKind(s.kind) +
-                                        (if (s.kind == SourceKind.PLATFORM) " · ${s.commissionPercent}% commission" else "") +
+                                    subtitle = prettySourceKind(s.kind) + " · " + prettyCommissionMode(s.commissionMode) +
+                                        (if (s.commissionMode == CommissionMode.PERCENT_OF_VALUE) " · ${s.commissionPercent}%" else "") +
                                         (if (!s.active) " · hidden" else ""),
-                                    trailing = if (s.kind == SourceKind.PLATFORM && s.commissionPercent == 0.0) "set %" else "",
+                                    trailing = if (s.commissionMode == CommissionMode.PERCENT_OF_VALUE && s.commissionPercent == 0.0) "set %" else "",
                                     trailingColor = Pending,
                                     onClick = { editSource = s },
                                 )
@@ -283,6 +285,7 @@ private fun ActiveToggle(active: Boolean, onChange: (Boolean) -> Unit) {
 private fun SourceDialog(source: Source, onDismiss: () -> Unit, onSave: (Source) -> Unit) {
     var name by remember { mutableStateOf(source.name) }
     var kind by remember { mutableStateOf(source.kind) }
+    var mode by remember { mutableStateOf(source.commissionMode) }
     var percent by remember { mutableStateOf(if (source.commissionPercent == 0.0) "" else source.commissionPercent.toString()) }
     var active by remember { mutableStateOf(source.active) }
 
@@ -295,6 +298,7 @@ private fun SourceDialog(source: Source, onDismiss: () -> Unit, onSave: (Source)
                     source.copy(
                         name = name.trim(),
                         kind = kind,
+                        commissionMode = if (kind == SourceKind.DIRECT) CommissionMode.NONE else mode,
                         commissionPercent = percent.toDoubleOrNull() ?: 0.0,
                         active = active,
                     )
@@ -311,7 +315,16 @@ private fun SourceDialog(source: Source, onDismiss: () -> Unit, onSave: (Source)
             onSelect = { kind = it },
         )
         if (kind == SourceKind.PLATFORM) {
-            PlainTextField("Commission %", percent, { percent = it }, keyboardType = KeyboardType.Decimal)
+            PickerField(
+                label = "How their cut works",
+                options = listOf(CommissionMode.ALREADY_DEDUCTED, CommissionMode.PERCENT_OF_VALUE),
+                selected = mode,
+                labelOf = { prettyCommissionMode(it) },
+                onSelect = { mode = it },
+            )
+            if (mode == CommissionMode.PERCENT_OF_VALUE) {
+                PlainTextField("Commission %", percent, { percent = it }, keyboardType = KeyboardType.Decimal)
+            }
         }
         ActiveToggle(active) { active = it }
     }
