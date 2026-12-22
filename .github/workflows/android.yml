@@ -3,8 +3,6 @@ name: Build Android APK
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +22,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up the Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Show the Android SDK the runner already has
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -36,29 +38,31 @@ jobs:
       - name: Build debug APK
         run: |
           set -o pipefail
+          touch /tmp/build.log
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
 
       - name: Publish the failure log
         if: failure()
+        continue-on-error: true
         run: |
           mkdir -p ci-logs
           {
             echo "run $GITHUB_RUN_NUMBER  commit $GITHUB_SHA"
             echo
             echo "=== compile errors ==="
-            grep -E '^e: ' /tmp/build.log | head -300 || echo "(no kotlin compile errors)"
+            grep -E '^e: ' /tmp/build.log | head -300 || echo "(none)"
             echo
             echo "=== what went wrong ==="
-            sed -n '/What went wrong/,/Try:/p' /tmp/build.log | head -80
+            sed -n '/What went wrong/,/^\* Try:/p' /tmp/build.log | head -100 || echo "(none)"
             echo
-            echo "=== last 150 lines ==="
-            tail -150 /tmp/build.log
+            echo "=== last 200 lines ==="
+            tail -200 /tmp/build.log
           } > ci-logs/last-failure.txt
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git checkout -B ci-logs
           git add -f ci-logs/last-failure.txt
-          git commit -m "Build log for run $GITHUB_RUN_NUMBER"
+          git commit -m "Build log for run $GITHUB_RUN_NUMBER" || true
           git push -f origin ci-logs
 
       - name: Rename the APK
@@ -74,7 +78,6 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the APK to the latest release
-        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
@@ -84,5 +87,4 @@ jobs:
             Open this page on your phone and tap the APK to install.
             Android will ask you to allow installing from unknown sources the first time.
           files: dist/*.apk
-          prerelease: false
           make_latest: true
