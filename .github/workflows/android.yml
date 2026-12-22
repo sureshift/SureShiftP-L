@@ -34,7 +34,32 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+
+      - name: Publish the failure log
+        if: failure()
+        run: |
+          mkdir -p ci-logs
+          {
+            echo "run $GITHUB_RUN_NUMBER  commit $GITHUB_SHA"
+            echo
+            echo "=== compile errors ==="
+            grep -E '^e: ' /tmp/build.log | head -300 || echo "(no kotlin compile errors)"
+            echo
+            echo "=== what went wrong ==="
+            sed -n '/What went wrong/,/Try:/p' /tmp/build.log | head -80
+            echo
+            echo "=== last 150 lines ==="
+            tail -150 /tmp/build.log
+          } > ci-logs/last-failure.txt
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-logs
+          git add -f ci-logs/last-failure.txt
+          git commit -m "Build log for run $GITHUB_RUN_NUMBER"
+          git push -f origin ci-logs
 
       - name: Rename the APK
         run: |
